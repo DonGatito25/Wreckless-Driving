@@ -1,0 +1,22 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Local editor state and platform metadata
+.DS_Store
+.vscode/
+
+# Generated builds and submission archives
+/builds/
+/exports/
+*.pck
+*.zip
+
+# Local configuration and signing credentials
+.env
+.env.*
+!.env.example
+export_credentials.cfg
+*.keystore
+*.p12
+*.pfx

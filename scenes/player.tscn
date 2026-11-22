@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/Cars/player.png" id="2_sprite"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
+resource_local_to_scene = true
+size = Vector2(41.931034, 76)
+
+[node name="Player" type="Area2D"]
+collision_layer = 1
+collision_mask = 2
+input_pickable = false
+monitorable = false
+script = ExtResource("1_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_player")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.262069, 0.262069)
+texture = ExtResource("2_sprite")
+region_enabled = true
+region_rect = Rect2(10, 10, 160, 290)

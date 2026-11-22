@@ -1,0 +1,141 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/traffic_vehicle.gd" id="1_traffic"]
+[ext_resource type="Texture2D" path="res://assets/Cars/white.png" id="2_sedan"]
+[ext_resource type="Texture2D" path="res://assets/Cars/cruiser1.png" id="3_cruiser1"]
+[ext_resource type="Texture2D" path="res://assets/Cars/cruiser2.png" id="4_cruiser2"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_traffic"]
+resource_local_to_scene = true
+size = Vector2(67, 121.4375)
+
+[sub_resource type="Gradient" id="Gradient_lamp_falloff"]
+offsets = PackedFloat32Array(0, 0.22, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.72, 1, 1, 1, 0.24, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_lamp"]
+gradient = SubResource("Gradient_lamp_falloff")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Animation" id="Animation_flash"]
+resource_name = "flash"
+length = 0.32
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.16),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [ExtResource("3_cruiser1"), ExtResource("4_cruiser2")]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Sprite2D/LeftLamp:color")
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.16),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [Color(0.12, 0.4, 1, 1), Color(1, 0.08, 0.14, 1)]
+}
+tracks/2/type = "value"
+tracks/2/path = NodePath("Sprite2D/RightLamp:color")
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.16),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [Color(1, 0.08, 0.14, 1), Color(0.12, 0.4, 1, 1)]
+}
+tracks/3/type = "value"
+tracks/3/path = NodePath("Sprite2D/LeftLamp:energy")
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.045, 0.14, 0.16, 0.205, 0.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.75, 1.75, 0.12, 1.75, 1.75, 0.12]
+}
+tracks/4/type = "value"
+tracks/4/path = NodePath("Sprite2D/RightLamp:energy")
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.045, 0.14, 0.16, 0.205, 0.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.45, 1.45, 0.1, 1.45, 1.45, 0.1]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_lights"]
+_data = {&"flash": SubResource("Animation_flash")}
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_signal_glow"]
+blend_mode = 1
+light_mode = 1
+
+[node name="TrafficVehicle" type="Area2D"]
+collision_layer = 2
+collision_mask = 0
+input_pickable = false
+monitoring = false
+script = ExtResource("1_traffic")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_traffic")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.41875, 0.41875)
+texture = ExtResource("2_sedan")
+region_enabled = true
+region_rect = Rect2(10, 10, 160, 290)
+
+[node name="LeftLamp" type="PointLight2D" parent="Sprite2D"]
+position = Vector2(-30, 5)
+enabled = false
+color = Color(0.12, 0.4, 1, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_lamp")
+texture_scale = 2.6
+
+[node name="RightLamp" type="PointLight2D" parent="Sprite2D"]
+position = Vector2(30, 5)
+enabled = false
+color = Color(1, 0.08, 0.14, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_lamp")
+texture_scale = 2.6
+
+[node name="Lights" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("AnimationLibrary_lights")}
+
+[node name="TurnSignals" type="Node2D" parent="."]
+visible = false
+
+[node name="FrontLight" type="PointLight2D" parent="TurnSignals"]
+color = Color(1, 0.79, 0.19, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_lamp")
+texture_scale = 0.7
+
+[node name="Glow" type="Sprite2D" parent="TurnSignals/FrontLight"]
+self_modulate = Color(1, 0.87, 0.5, 1)
+material = SubResource("CanvasItemMaterial_signal_glow")
+scale = Vector2(0.16, 0.11)
+texture = SubResource("GradientTexture2D_lamp")
+
+[node name="RearLight" type="PointLight2D" parent="TurnSignals"]
+color = Color(1, 0.08, 0.09, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_lamp")
+texture_scale = 0.7
+
+[node name="Glow" type="Sprite2D" parent="TurnSignals/RearLight"]
+self_modulate = Color(1, 0.3, 0.18, 1)
+material = SubResource("CanvasItemMaterial_signal_glow")
+scale = Vector2(0.16, 0.11)
+texture = SubResource("GradientTexture2D_lamp")
