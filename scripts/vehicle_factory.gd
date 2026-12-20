@@ -49,7 +49,8 @@ func size_for(kind: TrafficVehicle.Kind, lane_width: float, player_width: float)
 func create(
 		kind: TrafficVehicle.Kind, lane: int, spawn_position: Vector2, size: Vector2,
 		velocity_y: float, viewport_bottom: float, despawn_margin: float,
-		allow_lane_change: bool, warning_distance: float, rng: RandomNumberGenerator
+		allow_lane_change: bool, warning_distance: float, rng: RandomNumberGenerator,
+		allow_brake_check: bool = false
 ) -> TrafficVehicle:
 	if vehicle_scene == null:
 		push_error("VehicleFactory needs a traffic vehicle scene.")
@@ -65,6 +66,9 @@ func create(
 
 	vehicle.position = spawn_position
 	vehicle.can_change_lanes = kind == TrafficVehicle.Kind.SEDAN and allow_lane_change
+	vehicle.can_brake_check = (
+		kind == TrafficVehicle.Kind.SEDAN and allow_brake_check and not vehicle.can_change_lanes
+	)
 	vehicle.warning_distance = warning_distance if kind == TrafficVehicle.Kind.POLICE else 0.0
 	
 	vehicle.configure(

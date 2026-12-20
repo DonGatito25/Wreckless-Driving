@@ -1,5 +1,5 @@
 extends "res://scripts/vehicle_body.gd"
-## Factory product moves, signals a possible sedan merge, and frees itself offscreen.
+## Factory product moves, performs one sedan maneuver, and frees itself offscreen.
 
 enum Kind { SEDAN, SEMI, POLICE }
 
@@ -14,6 +14,7 @@ const TURN_SIGNAL_ENERGY := 1.75
 var lane := -1
 var target_lane := -1
 var can_change_lanes := false
+var can_brake_check := false
 var vertical_velocity := 0.0
 var warning_distance := 0.0
 var _kind := Kind.SEDAN
@@ -24,10 +25,16 @@ var _merge_target_x := 0.0
 var _merge_elapsed := 0.0
 var _signal_lead_time := 0.0
 var _merge_duration := 0.0
+var _brake_elapsed := -1.0
+var _brake_base_speed := 0.0
+var _brake_warning_time := 0.5
+var _brake_ramp_time := 0.2
+var _brake_multiplier := 2.0
 
 @onready var _turn_signals: Node2D = $TurnSignals
 @onready var _front_turn_light: PointLight2D = $TurnSignals/FrontLight
 @onready var _rear_turn_light: PointLight2D = $TurnSignals/RearLight
+@onready var _brake_lights: Node2D = $BrakeLights
 
 static func size_for_width(kind: Kind, width: float) -> Vector2:
 	var sprite_size: Vector2 = SPRITE_REGIONS[kind].size
@@ -59,7 +66,10 @@ func reserved_lanes() -> Vector2i:
 	return Vector2i(mini(lane, target_lane), maxi(lane, target_lane))
 
 func begin_lane_change(destination: int, destination_x: float, lead_time: float, duration: float) -> void:
+	if _kind != Kind.SEDAN or not can_change_lanes or _brake_elapsed >= 0.0:
+		return
 	can_change_lanes = false
+	can_brake_check = false
 	target_lane = destination
 	_merge_start_x = position.x
 	_merge_target_x = destination_x
@@ -68,8 +78,45 @@ func begin_lane_change(destination: int, destination_x: float, lead_time: float,
 	_merge_duration = duration
 	_update_turn_signals()
 
+func begin_brake_check(warning_time: float, ramp_time: float, multiplier: float) -> void:
+	if _kind != Kind.SEDAN or not can_brake_check or target_lane >= 0:
+		return
+	can_brake_check = false
+	can_change_lanes = false
+	_brake_elapsed = 0.0
+	_brake_base_speed = vertical_velocity
+	_brake_warning_time = maxf(0.0, warning_time)
+	_brake_ramp_time = maxf(0.01, ramp_time)
+	_brake_multiplier = maxf(1.0, multiplier)
+	var size := body_size()
+	_brake_lights.position.y = size.y * 0.5 - 6.0
+	$BrakeLights/LeftLight.position.x = -size.x * 0.35
+	$BrakeLights/RightLight.position.x = size.x * 0.35
+	_brake_lights.show()
+
+func maximum_speed() -> float:
+	return _brake_base_speed * _brake_multiplier if _brake_elapsed >= 0.0 else vertical_velocity
+
+## Integrate the linear speed ramp so movement is consistent across frame rates.
+func future_displacement(seconds: float) -> float:
+	if _brake_elapsed < 0.0:
+		return vertical_velocity * seconds
+	var extra_speed := _brake_base_speed * (_brake_multiplier - 1.0)
+	var ramp_area := _ramp_integral(_brake_elapsed + seconds) - _ramp_integral(_brake_elapsed)
+	return _brake_base_speed * seconds + extra_speed * ramp_area
+
+func _ramp_integral(elapsed: float) -> float:
+	var time_in_ramp := maxf(0.0, elapsed - _brake_warning_time)
+	if time_in_ramp < _brake_ramp_time:
+		return time_in_ramp * time_in_ramp / (2.0 * _brake_ramp_time)
+	return time_in_ramp - _brake_ramp_time * 0.5
+
 func _physics_process(delta: float) -> void:
-	position.y += vertical_velocity * delta
+	position.y += future_displacement(delta)
+	if _brake_elapsed >= 0.0:
+		_brake_elapsed += delta
+		var progress := clampf((_brake_elapsed - _brake_warning_time) / _brake_ramp_time, 0.0, 1.0)
+		vertical_velocity = lerpf(_brake_base_speed, maximum_speed(), progress)
 	
 	if target_lane >= 0:
 		_update_lane_change(delta)

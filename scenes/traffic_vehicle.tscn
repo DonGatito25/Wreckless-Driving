@@ -139,3 +139,30 @@ self_modulate = Color(1, 0.3, 0.18, 1)
 material = SubResource("CanvasItemMaterial_signal_glow")
 scale = Vector2(0.16, 0.11)
 texture = SubResource("GradientTexture2D_lamp")
+
+[node name="BrakeLights" type="Node2D" parent="."]
+visible = false
+
+[node name="LeftLight" type="PointLight2D" parent="BrakeLights"]
+color = Color(1, 0.06, 0.05, 1)
+energy = 2.2
+texture = SubResource("GradientTexture2D_lamp")
+texture_scale = 0.75
+
+[node name="Glow" type="Sprite2D" parent="BrakeLights/LeftLight"]
+self_modulate = Color(1, 0.23, 0.13, 1)
+material = SubResource("CanvasItemMaterial_signal_glow")
+scale = Vector2(0.15, 0.1)
+texture = SubResource("GradientTexture2D_lamp")
+
+[node name="RightLight" type="PointLight2D" parent="BrakeLights"]
+color = Color(1, 0.06, 0.05, 1)
+energy = 2.2
+texture = SubResource("GradientTexture2D_lamp")
+texture_scale = 0.75
+
+[node name="Glow" type="Sprite2D" parent="BrakeLights/RightLight"]
+self_modulate = Color(1, 0.23, 0.13, 1)
+material = SubResource("CanvasItemMaterial_signal_glow")
+scale = Vector2(0.15, 0.1)
+texture = SubResource("GradientTexture2D_lamp")

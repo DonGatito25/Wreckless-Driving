@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://nw88lo1o1r7i"]
+[gd_scene load_steps=12 format=3 uid="uid://nw88lo1o1r7i"]
 
 [ext_resource type="Script" uid="uid://dol7gnelou2vo" path="res://scripts/game_manager.gd" id="1_game"]
 [ext_resource type="PackedScene" path="res://scenes/highway.tscn" id="2_highway"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://ui/game_over.tscn" id="8_overlay"]
 [ext_resource type="Script" uid="uid://be8332tbbkbi1" path="res://scripts/police_lane_warnings.gd" id="9_police_warning"]
 [ext_resource type="Script" uid="uid://blop0cjxeogak" path="res://scripts/vehicle_factory.gd" id="10_factory"]
+[ext_resource type="PackedScene" path="res://ui/start_screen.tscn" id="11_start"]
 
 [node name="EndlessRunner" type="Node"]
 process_mode = 3
@@ -52,3 +53,5 @@ scale = Vector2(1.6, 1.6)
 [node name="HUD" parent="Interface" instance=ExtResource("7_hud")]
 
 [node name="GameOver" parent="Interface" instance=ExtResource("8_overlay")]
+
+[node name="StartScreen" parent="Interface" instance=ExtResource("11_start")]

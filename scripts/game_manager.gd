@@ -12,12 +12,14 @@ const RunState = preload("res://scripts/states/run_state.gd")
 const PlayingState = preload("res://scripts/states/playing_state.gd")
 const PausedState = preload("res://scripts/states/paused_state.gd")
 const GameOverState = preload("res://scripts/states/game_over_state.gd")
+const MenuState = preload("res://scripts/states/menu_state.gd")
+const StartScreen = preload("res://ui/start_screen.gd")
 const State = RunState.Id
 
 @export var points_per_tick: int = 150
 @export_range(0.1, 5.0, 0.1) var score_interval: float = 0.5
 
-var _state := State.PLAYING
+var _state := State.MENU
 var _active_state: RunState
 var _states: Dictionary = {}
 var _elapsed := 0.0
@@ -29,13 +31,17 @@ var _score := 0
 @onready var _traffic: Traffic = $World/Traffic
 @onready var _hud: Hud = $Interface/HUD
 @onready var _overlay: RunOverlay = $Interface/GameOver
+@onready var _start_screen: StartScreen = $Interface/StartScreen
+@onready var _world: Node2D = $World
 
 
-## Wire observers once, prepare the state objects, and begin a fresh run.
+## Wire observers and states before displaying the mode selector.
 func _ready() -> void:
 	_player.place_on_road(_highway.road_rect(), _highway.lane_center(2), _highway.lane_width())
 	_player.crashed.connect(_on_player_crashed)
 	_overlay.action_requested.connect(_on_overlay_action)
+	_overlay.menu_requested.connect(_on_menu_requested)
+	_start_screen.mode_selected.connect(start_run)
 	score_changed.connect(_hud.set_score)
 	score_changed.emit(0)
 
@@ -43,13 +49,13 @@ func _ready() -> void:
 		State.PLAYING: PlayingState.new(),
 		State.PAUSED: PausedState.new(),
 		State.GAME_OVER: GameOverState.new(),
+		State.MENU: MenuState.new(),
 	}
 
 	for state: RunState in _states.values():
 		state.setup(self)
 
-	change_state(State.PLAYING)
-	_traffic.start(_highway, _player, _difficulty)
+	change_state(State.MENU)
 
 
 ## Only PlayingState advances score; the other states inherit an idle update.
@@ -90,16 +96,38 @@ func show_paused() -> void:
 
 func show_game_over() -> void:
 	get_tree().paused = true
-	_overlay.show_game_over(_score)
+	_overlay.show_game_over(_score, _difficulty.mode_name())
+
+func show_menu() -> void:
+	get_tree().paused = false
+	_traffic.stop()
+	_world.process_mode = Node.PROCESS_MODE_DISABLED
+	_player.hide()
+	_hud.hide()
+	_overlay.hide()
+	_start_screen.open()
+
+func start_run(mode: Difficulty.Mode) -> void:
+	_traffic.stop()
+	_difficulty.mode = mode
+	_elapsed = 0.0
+	_score = 0
+	score_changed.emit(0)
+	_highway.reset_scroll()
+	_player.place_on_road(_highway.road_rect(), _highway.lane_center(2), _highway.lane_width())
+	_player.show()
+	_start_screen.hide()
+	_hud.set_mode(_difficulty.mode_name())
+	_hud.show()
+	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	change_state(State.PLAYING)
+	_traffic.start(_highway, _player, _difficulty)
 
 func restart_run() -> void:
-	var tree := get_tree()
-	var error := tree.reload_current_scene()
+	start_run(_difficulty.mode)
 
-	if error == OK:
-		tree.paused = false
-	else:
-		push_error("Could not restart the run: %s" % error_string(error))
+func _on_menu_requested() -> void:
+	change_state(State.MENU)
 
 func _on_player_crashed() -> void:
 	_active_state.handle_crash()

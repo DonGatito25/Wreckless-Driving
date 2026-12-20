@@ -1,6 +1,6 @@
 extends RefCounted
 
-enum Id { PLAYING, PAUSED, GAME_OVER }
+enum Id { PLAYING, PAUSED, GAME_OVER, MENU }
 var _game: Node
 
 func setup(game: Node) -> void:

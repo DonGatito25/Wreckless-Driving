@@ -12,7 +12,7 @@ const DIVIDER_COLOR := Color("#8a939d")
 
 @export_range(240.0, 720.0, 1.0, "or_greater") var road_width := 600.0
 @export_range(0.0, 120.0, 1.0, "or_greater") var lane_width_override := 0.0
-@export_range(0.0, 1200.0, 1.0, "or_greater") var scroll_speed := 470.0
+@export_range(0.0, 1200.0, 1.0, "or_greater") var scroll_speed := 630.0
 
 var _viewport_size := Vector2.ZERO
 var _road := Rect2()
@@ -38,6 +38,11 @@ func lane_center(lane: int) -> float:
 
 func lane_at(x: float) -> int:
 	return clampi(floori((x - _road.position.x) / lane_width()), 0, LANE_COUNT - 1)
+
+
+func reset_scroll() -> void:
+	_scroll_offset = 0.0
+	queue_redraw()
 
 func _process(delta: float) -> void:
 	_scroll_offset = fposmod(_scroll_offset + scroll_speed * delta, DASH_PERIOD)
